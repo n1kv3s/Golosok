@@ -723,7 +723,7 @@ class AudioCapture: NSObject, ObservableObject {
         
         let rawText = accumulatedText.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         let prettyFormattedText = isFileImport ? TextFormatter.formatIntoParagraphs(rawText)
-            : TextFormatter.dictation(rawText, automatic: UserDefaults.standard.bool(forKey: TextFormatter.paragraphsKey))
+            : TextFormatter.dictation(rawText, mode: ParagraphMode.load())
         let processingTimeSecs = Date().timeIntervalSince(processStartTime)
         let calculatedSpeedup = max(1.0, realAudioSecs / max(0.1, processingTimeSecs))
         let noSpeechReason: String? = prettyFormattedText.isEmpty ? String(localized: "Речь не распознана") : nil
@@ -1508,7 +1508,7 @@ class AudioCapture: NSObject, ObservableObject {
         panel.nameFieldStringValue = "Заметка_\(item.date.replacingOccurrences(of: ":", with: "-")).\(format)"
         if panel.runModal() == .OK, let saveURL = panel.url {
             var content = ""
-            let prettyText = UserDefaults.standard.bool(forKey: TextFormatter.paragraphsKey) ? TextFormatter.formatIntoParagraphs(item.text) : item.text
+            let prettyText = ParagraphMode.load() == .blankLine && !item.text.contains("\n") ? TextFormatter.formatIntoParagraphs(item.text) : item.text
             switch format.lowercased() {
             case "md": content = "# Транскрипция Голосок\n**Дата:** \(item.date)\n**Длительность:** \(item.duration)\n\n---\n\n\(prettyText)"
             case "txt": content = "Голосок — Транскрипция\nДата: \(item.date)\nДлительность: \(item.duration)\n\n\(prettyText)"
@@ -1592,7 +1592,7 @@ class AudioCapture: NSObject, ObservableObject {
         isLoadingHistory = true
         defer { isLoadingHistory = false }
         self.history = items.map { item in
-            if UserDefaults.standard.bool(forKey: TextFormatter.paragraphsKey), !item.text.contains("\n\n") && item.text.count > 120 {
+            if ParagraphMode.load() == .blankLine, !item.text.contains("\n") && item.text.count > 120 {
                 needsSave = true
                 let pretty = TextFormatter.formatIntoParagraphs(item.text)
                 return TranscriptionItem(id: item.id, date: item.date, text: pretty, duration: item.duration, speedup: item.speedup, isUnread: item.isUnread)

@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "ru",
   "strings" : {
+    "С пустой строкой" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Blank line"}}}},
+    "С новой строки" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Single line break"}}}},
+    "Сплошной текст" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Continuous text"}}}},
     "Удалить сочетание" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Remove shortcut"}}}},
     "Не назначено" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Unassigned"}}}},
     "Автоматические абзацы" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Automatic paragraphs"}}}},

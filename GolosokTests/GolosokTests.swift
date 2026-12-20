@@ -411,15 +411,35 @@ struct AISelectionStatefulTests {
 struct PersonalDictationTests {
     @Test func continuousDictation() {
         let input = "  Привет,  мир!\r\n\n«Да?»\t— Конечно.\u{2028}Ещё…  "
-        #expect(TextFormatter.dictation(input, automatic: false) == "Привет, мир! «Да?» — Конечно. Ещё…")
-        #expect(TextFormatter.dictation(" \n\t", automatic: false).isEmpty)
+        #expect(TextFormatter.dictation(input, mode: .continuous) == "Привет, мир! «Да?» — Конечно. Ещё…")
+        #expect(TextFormatter.dictation(" \n\t", mode: .continuous).isEmpty)
     }
 
     @Test func longDictation() {
         let text = Array(repeating: "Один. Два! Три? Четыре.", count: 100).joined(separator: " ")
-        #expect(TextFormatter.dictation(text, automatic: false) == text)
-        #expect(TextFormatter.dictation(text, automatic: true) == TextFormatter.formatIntoParagraphs(text))
-        #expect(TextFormatter.dictation(text, automatic: true).contains("\n\n"))
+        #expect(TextFormatter.dictation(text, mode: .continuous) == text)
+        #expect(TextFormatter.dictation(text, mode: .blankLine) == TextFormatter.formatIntoParagraphs(text))
+        #expect(TextFormatter.dictation(text, mode: .blankLine).contains("\n\n"))
+    }
+
+    @Test func singleBreakUsesOriginalBoundaries() {
+        let input = "Один. Два! Три? Четыре. — Привет! Как дела?"
+        let expected = "Один. Два! Три?\nЧетыре.\n— Привет! Как дела?"
+        #expect(TextFormatter.dictation(input, mode: .singleLineBreak) == expected)
+        #expect(TextFormatter.dictation(input, mode: .blankLine) == expected.replacingOccurrences(of: "\n", with: "\n\n"))
+        #expect(TextFormatter.dictation("  Один.\r\n\nДва! Три?   Четыре.  ", mode: .singleLineBreak) == "Один. Два! Три?\nЧетыре.")
+        #expect(TextFormatter.dictation(" \t\n", mode: .singleLineBreak).isEmpty)
+    }
+
+    @Test func paragraphModeMigration() throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(ParagraphMode.load(defaults) == .continuous)
+        defaults.set(true, forKey: ParagraphMode.legacyKey)
+        #expect(ParagraphMode.load(defaults) == .blankLine)
+        defaults.set(ParagraphMode.singleLineBreak.rawValue, forKey: ParagraphMode.key)
+        #expect(ParagraphMode.load(defaults) == .singleLineBreak)
     }
 
     @Test func shortcutPersistence() throws {
@@ -427,7 +447,7 @@ struct PersonalDictationTests {
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         #expect(CancelShortcut.load(defaults) == nil)
-        #expect(!defaults.bool(forKey: TextFormatter.paragraphsKey))
+        #expect(ParagraphMode.load(defaults) == .continuous)
         for code: UInt32 in [53, 100, 0] {
             let key = CancelShortcut(code: code, mods: 0)
             defaults.set(try JSONEncoder().encode(key), forKey: CancelShortcut.key)

@@ -68,7 +68,7 @@ struct SettingsView: View {
     @ObservedObject var theme = ThemeSettings.shared
     @ObservedObject var models = ModelStore.shared
     @ObservedObject var live = LiveTranscriptSettings.shared
-    @AppStorage(TextFormatter.paragraphsKey) private var automaticParagraphs = false
+    @AppStorage(ParagraphMode.key) private var paragraphMode: ParagraphMode = ParagraphMode.load()
     @Bindable var hotKey = HotKeySettings.shared
     @State private var showingClearHistoryAlert = false
     @State private var showingAboutSheet = false
@@ -248,9 +248,11 @@ struct SettingsView: View {
                     .font(UIStyleFont.body(size: 13, weight: .medium))
                     .foregroundColor(.uiInk)
                 Spacer()
-                Toggle("Автоматические абзацы", isOn: $automaticParagraphs)
-                    .labelsHidden()
-                    .toggleStyle(SwitchToggleStyle(tint: Color(hex: "#10B981")))
+                UIDropdownPicker(selection: $paragraphMode, options: [
+                    .init("Сплошной текст", value: ParagraphMode.continuous),
+                    .init("С новой строки", value: ParagraphMode.singleLineBreak),
+                    .init("С пустой строкой", value: ParagraphMode.blankLine)
+                ], width: 185)
             }
             Divider().background(Color.uiHairline)
 

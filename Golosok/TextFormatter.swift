@@ -1,14 +1,27 @@
 import Foundation
 
-struct TextFormatter {
-    static let paragraphsKey = "dictation.automaticParagraphs"
+enum ParagraphMode: String, Hashable {
+    case continuous, singleLineBreak, blankLine
 
-    static func dictation(_ text: String, automatic: Bool) -> String {
-        if automatic { return formatIntoParagraphs(text) }
-        return text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    static let key = "dictation.paragraphMode"
+    static let legacyKey = "dictation.automaticParagraphs"
+
+    static func load(_ defaults: UserDefaults = .standard) -> Self {
+        if let value = defaults.string(forKey: key), let mode = Self(rawValue: value) {
+            return mode
+        }
+        return defaults.bool(forKey: legacyKey) ? .blankLine : .continuous
+    }
+}
+
+struct TextFormatter {
+    static func dictation(_ text: String, mode: ParagraphMode) -> String {
+        if mode == .blankLine { return formatIntoParagraphs(text) }
+        let clean = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        return mode == .continuous ? clean : formatIntoParagraphs(clean, separator: "\n")
     }
 
-    static func formatIntoParagraphs(_ text: String) -> String {
+    static func formatIntoParagraphs(_ text: String, separator: String = "\n\n") -> String {
         guard !text.isEmpty else { return text }
         
         var sentences: [String] = []
@@ -69,6 +82,6 @@ struct TextFormatter {
             paragraphs.append(currentParagraph.joined(separator: " "))
         }
         
-        return paragraphs.joined(separator: "\n\n")
+        return paragraphs.joined(separator: separator)
     }
 }
