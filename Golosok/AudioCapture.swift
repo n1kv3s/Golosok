@@ -909,7 +909,7 @@ class AudioCapture: NSObject, ObservableObject {
     private func saveAudioForNote(id: UUID, sourceURL: URL) {
         let fm = FileManager.default
         guard let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
-        let audioDir = appSupport.appendingPathComponent("Golosok/Audio", isDirectory: true)
+        let audioDir = appSupport.appendingPathComponent("Golosok Personal/Audio", isDirectory: true)
         try? fm.createDirectory(at: audioDir, withIntermediateDirectories: true)
         let destURL = audioDir.appendingPathComponent("\(id.uuidString).wav")
         if fm.fileExists(atPath: destURL.path) { try? fm.removeItem(at: destURL) }
@@ -918,12 +918,12 @@ class AudioCapture: NSObject, ObservableObject {
     
     private func audioFileURL(for id: UUID) -> URL? {
         guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
-        return appSupport.appendingPathComponent("Golosok/Audio/\(id.uuidString).wav")
+        return appSupport.appendingPathComponent("Golosok Personal/Audio/\(id.uuidString).wav")
     }
     
     private func timingsFileURL(for id: UUID) -> URL? {
         guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
-        return appSupport.appendingPathComponent("Golosok/Audio/\(id.uuidString).segments.json")
+        return appSupport.appendingPathComponent("Golosok Personal/Audio/\(id.uuidString).segments.json")
     }
     
     private func saveTimingsForNote(id: UUID, words: [TimedWord], duration: Double) {
@@ -1038,13 +1038,13 @@ class AudioCapture: NSObject, ObservableObject {
     
     func hasAudioFile(for item: TranscriptionItem) -> Bool {
         guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return false }
-        let fileURL = appSupport.appendingPathComponent("Golosok/Audio/\(item.id.uuidString).wav")
+        let fileURL = appSupport.appendingPathComponent("Golosok Personal/Audio/\(item.id.uuidString).wav")
         return FileManager.default.fileExists(atPath: fileURL.path)
     }
     
     func toggleAudioPlayback(for item: TranscriptionItem) {
         guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
-        let fileURL = appSupport.appendingPathComponent("Golosok/Audio/\(item.id.uuidString).wav")
+        let fileURL = appSupport.appendingPathComponent("Golosok Personal/Audio/\(item.id.uuidString).wav")
         if playingItemId == item.id { audioPlayer?.stop(); playingItemId = nil; isPlayerPlaying = false; return }
         do { audioPlayer = try AVAudioPlayer(contentsOf: fileURL); audioPlayer?.play(); playingItemId = item.id; isPlayerPlaying = true } catch {}
     }
@@ -1542,7 +1542,7 @@ class AudioCapture: NSObject, ObservableObject {
     }
     private func historyStoreURL() -> URL? {
         guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
-        let dir = appSupport.appendingPathComponent("Golosok", isDirectory: true)
+        let dir = appSupport.appendingPathComponent("Golosok Personal", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("history.json")
     }
@@ -1603,9 +1603,9 @@ class AudioCapture: NSObject, ObservableObject {
 
     private func deleteAudioFile(for id: UUID) {
         guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
-        let fileURL = appSupport.appendingPathComponent("Golosok/Audio/\(id.uuidString).wav")
+        let fileURL = appSupport.appendingPathComponent("Golosok Personal/Audio/\(id.uuidString).wav")
         if FileManager.default.fileExists(atPath: fileURL.path) { try? FileManager.default.removeItem(at: fileURL) }
-        let segURL = appSupport.appendingPathComponent("Golosok/Audio/\(id.uuidString).segments.json")
+        let segURL = appSupport.appendingPathComponent("Golosok Personal/Audio/\(id.uuidString).segments.json")
         if FileManager.default.fileExists(atPath: segURL.path) { try? FileManager.default.removeItem(at: segURL) }
     }
 }

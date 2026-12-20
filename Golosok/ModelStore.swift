@@ -79,7 +79,7 @@ final class ModelStore: NSObject, ObservableObject {
     private var modelsDir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Golosok/Models", isDirectory: true)
+        return base.appendingPathComponent("Golosok Personal/Models", isDirectory: true)
     }
 
     func localModelPath(for id: String) -> String? {

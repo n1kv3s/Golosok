@@ -42,7 +42,7 @@ final class AppLogger: ObservableObject {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         var url: URL?
         if let base {
-            let dir = base.appendingPathComponent("Golosok/Logs", isDirectory: true)
+            let dir = base.appendingPathComponent("Golosok Personal/Logs", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             url = dir.appendingPathComponent("app.log")
         }

@@ -31,7 +31,7 @@ final class AppActivity {
 extension AppDelegate {
     func startUpdates() {
         AppActivity.shared.watchModels()
-        #if !DEBUG
+        #if !DEBUG && UPSTREAM_UPDATES
         guard NSClassFromString("XCTestCase") == nil,
               ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
         updates.start()
