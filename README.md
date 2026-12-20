@@ -2,9 +2,9 @@
 
 **[Скачать для Mac с Apple Silicon · DMG, 261 МБ](https://github.com/n1kv3s/Golosok/releases/download/v1.0.0-personal/Golosok-Personal-1.0.0-arm64.dmg)** · [Установка и все релизы](https://github.com/n1kv3s/Golosok/releases)
 
-macOS 14 или новее. Модель GigaAM уже внутри. Сборка подписана локально без нотариального заверения Apple.
+macOS 14 или новее. Модель GigaAM уже внутри.
 
-В этой версии [Голоска для macOS](https://github.com/Berliner187/Golosok) можно выбрать, как разделять абзацы при диктовке, и назначить свою клавишу отмены. По умолчанию текст идёт одной строкой, а **Esc не отменяет запись**.
+В этой версии [Голоска для macOS](https://github.com/Berliner187/Golosok) можно выбрать, как разделять абзацы при диктовке, и назначить свою клавишу отмены. По умолчанию текст идёт одним абзацем, а **Esc не отменяет запись**.
 
 ## Как выглядит одна и та же диктовка
 
@@ -28,4 +28,4 @@ macOS 14 или новее. Модель GigaAM уже внутри. Сборк�
 - У Personal отдельные настройки и история. Для автовставки macOS может повторно запросить «Универсальный доступ».
 - Аналитика по умолчанию выключена. Обновления из канала оригинала отключены.
 
-Основа — [Golosok 1.15.0-beta.1](https://github.com/Berliner187/Golosok/tree/v1.15.0-beta.1) от Kozak Developer. [Лицензия MIT](LICENSE).
+Основа — [Golosok 1.15.0-beta.1](https://github.com/Berliner187/Golosok/tree/v1.15.0-beta.1) от Kozak Developer. [Лицензия MIT](LICENSE) · [Исходники FFmpeg](ThirdParty/FFmpeg)
