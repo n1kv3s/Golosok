@@ -33,7 +33,7 @@ final class AudioPreferencesStore: ObservableObject {
     @Published var autoPasteEnabled: Bool = UserDefaults.standard.object(forKey: "autoPasteEnabled") as? Bool ?? true {
         didSet { UserDefaults.standard.set(autoPasteEnabled, forKey: "autoPasteEnabled") }
     }
-    @Published var analyticsEnabled: Bool = UserDefaults.standard.object(forKey: "analyticsEnabled") as? Bool ?? true {
+    @Published var analyticsEnabled: Bool = UserDefaults.standard.object(forKey: "analyticsEnabled") as? Bool ?? false {
         didSet { UserDefaults.standard.set(analyticsEnabled, forKey: "analyticsEnabled") }
     }
     @Published var launchAtLoginEnabled: Bool = UserDefaults.standard.bool(forKey: "launchAtLoginEnabled") {
@@ -48,7 +48,7 @@ final class AudioPreferencesStore: ObservableObject {
 
     private init() {
         if UserDefaults.standard.object(forKey: "analyticsEnabled") == nil {
-            UserDefaults.standard.set(true, forKey: "analyticsEnabled")
+            UserDefaults.standard.set(false, forKey: "analyticsEnabled")
         }
     }
 
@@ -261,6 +261,7 @@ class AudioCapture: NSObject, ObservableObject {
         guard !AppActivity.shared.terminating, !SplashGate.shared.isActive, recordingState.phase == .idle else { return }
         recordingState.phase = .starting
 
+        HotKeySettings.shared.endCapture()
         NativeHotKeyManager.shared.armCancel { [weak self] in self?.cancelRecording() }
 
         startupTask = Task { @MainActor [self] in

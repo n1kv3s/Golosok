@@ -19,7 +19,7 @@ final class Telemetry: NSObject {
     }
 
     var isEnabled: Bool {
-        (UserDefaults.standard.object(forKey: "analyticsEnabled") as? Bool) ?? true
+        (UserDefaults.standard.object(forKey: "analyticsEnabled") as? Bool) ?? false
     }
 
     var deviceID: String {
