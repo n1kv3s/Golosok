@@ -402,27 +402,16 @@ struct SettingsView: View {
             Divider().overlay(Color.uiHairline)
 
             HStack {
-                Text("Отмена записи")
-                    .font(UIStyleFont.body(size: 13, weight: .medium))
-                    .foregroundColor(.uiInk)
-                Spacer()
-                UIBadge(text: "ESC")
-            }
-
-            Divider().background(Color.uiHairline)
-
-            // 5. Заглушать звук системы во время записи
-            HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Заглушать звук на время записи")
+                    Text("Ставить медиа на паузу во время записи")
                         .font(UIStyleFont.body(size: 13, weight: .medium))
                         .foregroundColor(.uiInk)
-                    Text("Музыка и видео не попадут в микрофон. Звук вернётся, когда запись закончится")
+                    Text("После диктовки музыка или видео продолжатся с места паузы. Работает с плеерами, доступными в «Исполняется» в macOS.")
                         .font(UIStyleFont.body(size: 11, weight: .regular))
                         .foregroundColor(.uiMidGray)
                 }
                 Spacer()
-                Toggle("", isOn: $prefs.muteSystemAudioWhileRecording)
+                Toggle("", isOn: $prefs.pauseMediaWhileRecording)
                     .labelsHidden()
                     .toggleStyle(SwitchToggleStyle(tint: Color(hex: "#10B981")))
             }

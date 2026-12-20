@@ -23,11 +23,11 @@ final class AudioPreferencesStore: ObservableObject {
     @Published var soundEnabled: Bool = UserDefaults.standard.object(forKey: "soundEnabled") as? Bool ?? true {
         didSet { UserDefaults.standard.set(soundEnabled, forKey: "soundEnabled") }
     }
-    /// Заглушать системный звук (музыку, видео) на время записи. По умолчанию выключено.
-    @Published var muteSystemAudioWhileRecording: Bool = UserDefaults.standard.object(forKey: "muteSystemAudioWhileRecording") as? Bool ?? false {
+    /// Сохраняем ключ старой настройки, чтобы не сбросить выбор при обновлении.
+    @Published var pauseMediaWhileRecording: Bool = UserDefaults.standard.object(forKey: "muteSystemAudioWhileRecording") as? Bool ?? false {
         didSet {
-            UserDefaults.standard.set(muteSystemAudioWhileRecording, forKey: "muteSystemAudioWhileRecording")
-            if !muteSystemAudioWhileRecording { SystemAudioMuter.shared.restore() }
+            UserDefaults.standard.set(pauseMediaWhileRecording, forKey: "muteSystemAudioWhileRecording")
+            if !pauseMediaWhileRecording { RecordingMedia.shared.end() }
         }
     }
     @Published var autoPasteEnabled: Bool = UserDefaults.standard.object(forKey: "autoPasteEnabled") as? Bool ?? true {
@@ -160,9 +160,9 @@ class AudioCapture: NSObject, ObservableObject {
         get { AudioPreferencesStore.shared.soundEnabled }
         set { AudioPreferencesStore.shared.soundEnabled = newValue }
     }
-    var muteSystemAudioWhileRecording: Bool {
-        get { AudioPreferencesStore.shared.muteSystemAudioWhileRecording }
-        set { AudioPreferencesStore.shared.muteSystemAudioWhileRecording = newValue }
+    var pauseMediaWhileRecording: Bool {
+        get { AudioPreferencesStore.shared.pauseMediaWhileRecording }
+        set { AudioPreferencesStore.shared.pauseMediaWhileRecording = newValue }
     }
     var autoPasteEnabled: Bool {
         get { AudioPreferencesStore.shared.autoPasteEnabled }
@@ -308,7 +308,7 @@ class AudioCapture: NSObject, ObservableObject {
             startTime = Date()
             startLiveTranscriberIfNeeded()
             SoundEffect.playStart()
-            SystemAudioMuter.shared.duck()
+            if pauseMediaWhileRecording { RecordingMedia.shared.begin() }
             recordingState.phase = .recording
             AppLogger.shared.info("Recording", "Запись началась", details: "микрофон: \(device.localizedName), режим: \(pushToTalk ? "рация" : "переключатель")")
             OverlayPanelPresenter.showRecording()
@@ -420,7 +420,7 @@ class AudioCapture: NSObject, ObservableObject {
 
         Task { @MainActor in
             await teardownCaptureSession()
-            SystemAudioMuter.shared.restore()
+            RecordingMedia.shared.end()
             if cancelled {
                 SoundEffect.playCancel()
                 recordingState.phase = .idle

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Arguments: Xcode Release app, matching original or Personal app, adapter output, new app path.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+src=$1
+base=$2
+media=$3
+app=$4
+test ! -e "$app"
+ditto --noextattr --norsrc --noacl "$src" "$app"
+res="$app/Contents/Resources"
+frameworks="$app/Contents/Frameworks"
+for file in ffmpeg whisper-cli transcribe-cli gigaam.gguf silero_vad.mlmodelc ecapa_tdnn.mlmodelc; do
+    ditto --noextattr --norsrc --noacl "$base/Contents/Resources/$file" "$res/$file"
+done
+cp "$root/LICENSE" "$res/Golosok-LICENSE.txt"
+cp "$root/README.md" "$res/README.md"
+cp "$media/mediaremote-adapter.pl" "$media/MediaRemoteAdapter-LICENSE.txt" "$res/"
+ditto "$media/MediaRemoteAdapter.framework" "$frameworks/MediaRemoteAdapter.framework"
+plutil -replace CFBundleName -string 'Golosok Personal' "$app/Contents/Info.plist"
+plutil -replace CFBundleDisplayName -string 'Golosok Personal' "$app/Contents/Info.plist"
+codesign --force -s - "$frameworks/Sparkle.framework"
+codesign --force -s - "$app"
+codesign --verify --deep --strict "$app"

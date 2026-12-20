@@ -1,0 +1,11 @@
+Personal 1.1.0 (macOS arm64)
+Build on a Mac with Xcode and an existing Golosok 1.15.0-beta.1 installation.
+From the root of the repository, with a fresh build directory outside the repository:
+
+git clone https://github.com/ungive/mediaremote-adapter.git ../adapter
+git -C ../adapter checkout 9e9dcbe4f05e322a35e818c256b3e960c3a74f28
+scripts/build-media ../adapter ../media
+xcodebuild -project Golosok.xcodeproj -scheme Golosok -configuration Release -derivedDataPath ../build -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build
+scripts/package-personal ../build/Build/Products/Release/Golosok.app /Applications/Golosok.app ../media "../Golosok Personal.app"
+
+Xcode alone does not bundle the media adapter or local speech tools. Preserve the licenses of the original dependencies when redistributing.

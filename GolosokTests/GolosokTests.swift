@@ -457,3 +457,91 @@ struct PersonalDictationTests {
         #expect(CancelShortcut.load(defaults) == nil)
     }
 }
+
+struct RecordingMediaTests {
+    private final class Player: PlaybackControl {
+        var playing = true
+        var item = "first"
+        var player = "Music"
+        var position = 12.0
+        var commands: [PlaybackCommand] = []
+        var accept = true
+        func snapshot() -> PlaybackSnapshot? {
+            PlaybackSnapshot(bundleIdentifier: player, parentApplicationBundleIdentifier: nil,
+                title: item, artist: nil, contentItemIdentifier: nil, uniqueIdentifier: nil,
+                playing: playing, elapsedTime: position)
+        }
+        func send(_ command: PlaybackCommand) -> Bool {
+            commands.append(command)
+            if accept { playing = command == .play }
+            return accept
+        }
+    }
+
+    @Test func pauseResumeExactlyOnce() {
+        let player = Player()
+        let session = PlaybackSession(player)
+        session.begin { true }
+        #expect(!player.playing)
+        session.end()
+        session.end()
+        #expect(player.commands == [.pause, .play])
+        #expect(player.position == 12)
+    }
+
+    @Test func alreadyPausedAndCancelledStartup() {
+        let player = Player()
+        let session = PlaybackSession(player)
+        player.playing = false
+        session.begin { true }
+        session.end()
+        player.playing = true
+        var checks = 0
+        session.begin { checks += 1; return checks == 1 }
+        session.end()
+        #expect(player.commands.isEmpty)
+    }
+
+    @Test func leaveChangedPlaybackAlone() {
+        for change in 0...3 {
+            let player = Player()
+            let session = PlaybackSession(player)
+            session.begin { true }
+            switch change {
+            case 0: player.item = "second"
+            case 1: player.player = "Safari"
+            case 2: player.playing = true
+            default: player.position += 20
+            }
+            session.end()
+            #expect(player.commands == [.pause])
+        }
+    }
+
+    @Test func failedPauseDoesNotStartPlayback() {
+        let player = Player()
+        player.accept = false
+        let session = PlaybackSession(player)
+        session.begin { true }
+        session.end()
+        #expect(player.commands == [.pause])
+    }
+}
+
+extension RecordingMediaTests {
+    @Test func queueIDsCanChangeAtPause() throws {
+        func sample(_ id: Int, _ playing: Bool, pid: Int = 43) throws -> PlaybackSnapshot {
+            let json = #"{"processIdentifier":\#(pid),"title":"Local test","contentItemIdentifier":\#(id),"playing":\#(playing)}"#
+            return try #require(NowPlayingControl.decode(Data(json.utf8)))
+        }
+        let first = try sample(1, true)
+        let paused = try sample(2, false)
+        let changed = try sample(3, false)
+        let replaced = try sample(2, false, pid: 44)
+        #expect(first.identifiable)
+        #expect(first.matches(paused))
+        #expect(!paused.matches(changed))
+        #expect(!paused.matches(replaced))
+        #expect(NowPlayingControl.decode(Data("null".utf8)) == nil)
+    }
+}

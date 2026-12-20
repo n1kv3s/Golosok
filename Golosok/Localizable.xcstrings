@@ -2438,18 +2438,18 @@
         }
       }
     },
-    "Заглушать звук на время записи" : {
+    "Ставить медиа на паузу во время записи" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mute sound while recording"
+            "value" : "Pause media while recording"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Заглушать звук на время записи"
+            "value" : "Ставить медиа на паузу во время записи"
           }
         }
       }
@@ -3311,18 +3311,18 @@
         }
       }
     },
-    "Музыка и видео не попадут в микрофон. Звук вернётся, когда запись закончится" : {
+    "После диктовки музыка или видео продолжатся с места паузы. Работает с плеерами, доступными в «Исполняется» в macOS." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Music and video won't leak into the microphone. Sound comes back when recording ends"
+            "value" : "Music or video resumes after dictation. Works with players available in macOS Now Playing."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Музыка и видео не попадут в микрофон. Звук вернётся, когда запись закончится"
+            "value" : "После диктовки музыка или видео продолжатся с места паузы. Работает с плеерами, доступными в «Исполняется» в macOS."
           }
         }
       }
