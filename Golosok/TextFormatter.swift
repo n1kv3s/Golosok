@@ -1,6 +1,13 @@
 import Foundation
 
 struct TextFormatter {
+    static let paragraphsKey = "dictation.automaticParagraphs"
+
+    static func dictation(_ text: String, automatic: Bool) -> String {
+        if automatic { return formatIntoParagraphs(text) }
+        return text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
     static func formatIntoParagraphs(_ text: String) -> String {
         guard !text.isEmpty else { return text }
         

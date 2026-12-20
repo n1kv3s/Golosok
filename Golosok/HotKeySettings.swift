@@ -3,6 +3,15 @@ import SwiftUI
 import Carbon
 import Observation
 
+struct CancelShortcut: Codable, Equatable {
+    let code: UInt32
+    let mods: UInt32
+    static let key = "hotkey.cancel"
+    static func load(_ defaults: UserDefaults = .standard) -> Self? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Self.self, from: $0) }
+    }
+}
+
 @MainActor
 @Observable
 final class HotKeySettings {
@@ -14,6 +23,19 @@ final class HotKeySettings {
     var hotKeyName: String = ""
     var isCapturing = false
     var isTaken = false
+
+    var cancelTaken = false
+    var capturingCancel = false
+    var cancelShortcut = CancelShortcut.load() {
+        didSet {
+            if let cancelShortcut {
+                UserDefaults.standard.set(try? JSONEncoder().encode(cancelShortcut), forKey: CancelShortcut.key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: CancelShortcut.key)
+            }
+            cancelTaken = false
+        }
+    }
 
     private var monitor: Any?
 
@@ -31,9 +53,11 @@ final class HotKeySettings {
         refreshName()
     }
 
-    func beginCapture() {
-        guard !isCapturing else { return }
-        isCapturing = true
+    func beginCapture(cancel: Bool = false) {
+        guard monitor == nil, !NativeHotKeyManager.shared.cancelArmed else { return }
+        capturingCancel = cancel
+        cancelTaken = false
+        isCapturing = !cancel
         isTaken = false
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
@@ -50,11 +74,26 @@ final class HotKeySettings {
 
     /// - Returns: `true` if the event was consumed as a new hotkey.
     private func handleCaptureEvent(keyCode: UInt32, modifiers: UInt32?, isEscape: Bool) -> Bool {
+        if capturingCancel {
+            let shortcut = CancelShortcut(code: keyCode, mods: modifiers ?? 0)
+            if NativeHotKeyManager.shared.available(shortcut) {
+                cancelShortcut = shortcut
+            } else {
+                cancelTaken = true
+            }
+            endCapture()
+            return true
+        }
         if isEscape {
             endCapture()
             return false
         }
         guard let carbon = modifiers else { return false }
+        guard cancelShortcut != CancelShortcut(code: keyCode, mods: carbon) else {
+            isTaken = true
+            endCapture()
+            return true
+        }
         let succeeded = sameAsCurrent(keyCode: keyCode, carbon: carbon)
             || NativeHotKeyManager.shared.setHotKey(keyCode: keyCode, modifiers: carbon)
         isTaken = !succeeded
@@ -81,6 +120,7 @@ final class HotKeySettings {
 
     func endCapture() {
         if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
+        capturingCancel = false
         isCapturing = false
     }
 }

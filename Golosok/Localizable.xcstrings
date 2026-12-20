@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "ru",
   "strings" : {
+    "Удалить сочетание" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Remove shortcut"}}}},
+    "Не назначено" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Unassigned"}}}},
+    "Автоматические абзацы" : {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Automatic paragraphs"}}}},
     "" : {
       "localizations" : {
         "en" : {

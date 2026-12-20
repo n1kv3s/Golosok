@@ -18,6 +18,35 @@ final class NativeHotKeyManager {
     static let shared = NativeHotKeyManager()
     private let hotKeyID = EventHotKeyID(signature: OSType(0x474C534B), id: 1)
     private var hotKeyRef: EventHotKeyRef?
+    private let cancelID = EventHotKeyID(signature: OSType(0x474C534B), id: 2)
+    private var cancelRef: EventHotKeyRef?
+    private var cancelAction: (@MainActor () -> Void)?
+    var cancelArmed: Bool { cancelAction != nil }
+
+    func armCancel(_ action: @escaping @MainActor () -> Void) {
+        disarmCancel()
+        cancelAction = action
+        guard let shortcut = HotKeySettings.shared.cancelShortcut else { return }
+        if RegisterEventHotKey(shortcut.code, shortcut.mods, cancelID, GetApplicationEventTarget(), 0, &cancelRef) != noErr {
+            HotKeySettings.shared.cancelTaken = true
+        }
+    }
+
+    func disarmCancel() {
+        if let ref = cancelRef { UnregisterEventHotKey(ref) }
+        cancelRef = nil
+        cancelAction = nil
+    }
+
+    func available(_ shortcut: CancelShortcut) -> Bool {
+        guard shortcut.code != keyCode || shortcut.mods != modifierFlags else { return false }
+        var ref: EventHotKeyRef?
+        guard RegisterEventHotKey(shortcut.code, shortcut.mods, cancelID, GetApplicationEventTarget(), 0, &ref) == noErr,
+              let ref else { return false }
+        UnregisterEventHotKey(ref)
+        return true
+    }
+
     private var eventHandlerRef: EventHandlerRef?
     private(set) var isPressed = false
 
@@ -41,6 +70,12 @@ final class NativeHotKeyManager {
             // Обрабатываем события в порядке доставки Carbon, включая быстрые пары нажатий.
             return MainActor.assumeIsolated { [eventID] in
                 let manager = NativeHotKeyManager.shared
+                if eventID.signature == manager.cancelID.signature, eventID.id == manager.cancelID.id {
+                    if eventKind == UInt32(kEventHotKeyPressed), manager.cancelRef != nil {
+                        manager.cancelAction?()
+                    }
+                    return noErr
+                }
                 guard manager.hotKeyRef != nil, eventID.signature == manager.hotKeyID.signature,
                       eventID.id == manager.hotKeyID.id else { return OSStatus(eventNotHandledErr) }
                 switch eventKind {
@@ -111,7 +146,10 @@ final class NativeHotKeyManager {
     }
 
     func displayName() -> String {
-        let mods = modifierFlags
+        displayName(keyCode, modifierFlags)
+    }
+
+    func displayName(_ keyCode: UInt32, _ mods: UInt32) -> String {
         var prefix = ""
         if mods & UInt32(controlKey) != 0 { prefix += "⌃" }
         if mods & UInt32(optionKey) != 0 { prefix += "⌥" }
@@ -122,6 +160,8 @@ final class NativeHotKeyManager {
 
     private func keyName(_ keyCode: UInt32) -> String {
         let special: [UInt32: String] = [
+            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6",
+            98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
             49: "Space", 48: "Tab", 51: "⌫", 53: "⎋", 36: "↩", 76: "⏎",
             123: "←", 124: "→", 125: "↓", 126: "↑",
             0: "A", 1: "S", 2: "D", 3: "F", 4: "H", 5: "G", 6: "Z", 7: "X",

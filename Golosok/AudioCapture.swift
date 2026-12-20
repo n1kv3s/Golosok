@@ -129,8 +129,6 @@ class AudioCapture: NSObject, ObservableObject {
     private var timer: Timer?
     private var startTime: Date?
     @MainActor private var startupTask: Task<Void, Never>?
-    private var escMonitor: Any?
-    private var escLocalMonitor: Any?
     private var pasteTarget: NSRunningApplication?
     /// Очередь импорта: файлы, которые не удалось распознать (имя, причина). Только main.
     private var queueFailures: [(name: String, reason: String)] = []
@@ -241,7 +239,7 @@ class AudioCapture: NSObject, ObservableObject {
     func cancelRecording() {
         switch recordingState.phase {
         case .starting:
-            removeEscMonitor()
+            NativeHotKeyManager.shared.disarmCancel()
             // При запросе разрешения можно сразу начать заново. Если сессия уже
             // создаётся, задаче запуска нужно дождаться её и закрыть до нового старта.
             if currentDeviceUID == nil {
@@ -263,15 +261,7 @@ class AudioCapture: NSObject, ObservableObject {
         guard !AppActivity.shared.terminating, !SplashGate.shared.isActive, recordingState.phase == .idle else { return }
         recordingState.phase = .starting
 
-        escMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 { self?.cancelRecording() }
-        }
-        // Глобальный монитор не видит события, пока фокус у самого Голосок —
-        // для этого случая добавляем локальный монитор.
-        escLocalMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 { self?.cancelRecording() }
-            return event
-        }
+        NativeHotKeyManager.shared.armCancel { [weak self] in self?.cancelRecording() }
 
         startupTask = Task { @MainActor [self] in
             guard !Task.isCancelled else { return }
@@ -279,7 +269,7 @@ class AudioCapture: NSObject, ObservableObject {
                 if !Task.isCancelled {
                     startupTask = nil
                     if recordingState.phase != .recording {
-                        removeEscMonitor()
+                        NativeHotKeyManager.shared.disarmCancel()
                         currentDeviceUID = nil
                         recordingState.phase = .idle
                     }
@@ -415,7 +405,7 @@ class AudioCapture: NSObject, ObservableObject {
     @MainActor
     private func finishRecording(cancelled: Bool) {
         recordingState.phase = .stopping
-        removeEscMonitor()
+        NativeHotKeyManager.shared.disarmCancel()
         timer?.invalidate()
         timer = nil
         currentDeviceUID = nil
@@ -466,17 +456,6 @@ class AudioCapture: NSObject, ObservableObject {
             liveLock.lock()
             liveProducedWords = true
             liveLock.unlock()
-        }
-    }
-
-    private func removeEscMonitor() {
-        if let monitor = escMonitor {
-            NSEvent.removeMonitor(monitor)
-            escMonitor = nil
-        }
-        if let monitor = escLocalMonitor {
-            NSEvent.removeMonitor(monitor)
-            escLocalMonitor = nil
         }
     }
 
@@ -742,7 +721,8 @@ class AudioCapture: NSObject, ObservableObject {
         }
         
         let rawText = accumulatedText.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-        let prettyFormattedText = TextFormatter.formatIntoParagraphs(rawText)
+        let prettyFormattedText = isFileImport ? TextFormatter.formatIntoParagraphs(rawText)
+            : TextFormatter.dictation(rawText, automatic: UserDefaults.standard.bool(forKey: TextFormatter.paragraphsKey))
         let processingTimeSecs = Date().timeIntervalSince(processStartTime)
         let calculatedSpeedup = max(1.0, realAudioSecs / max(0.1, processingTimeSecs))
         let noSpeechReason: String? = prettyFormattedText.isEmpty ? String(localized: "Речь не распознана") : nil
@@ -1527,7 +1507,7 @@ class AudioCapture: NSObject, ObservableObject {
         panel.nameFieldStringValue = "Заметка_\(item.date.replacingOccurrences(of: ":", with: "-")).\(format)"
         if panel.runModal() == .OK, let saveURL = panel.url {
             var content = ""
-            let prettyText = TextFormatter.formatIntoParagraphs(item.text)
+            let prettyText = UserDefaults.standard.bool(forKey: TextFormatter.paragraphsKey) ? TextFormatter.formatIntoParagraphs(item.text) : item.text
             switch format.lowercased() {
             case "md": content = "# Транскрипция Голосок\n**Дата:** \(item.date)\n**Длительность:** \(item.duration)\n\n---\n\n\(prettyText)"
             case "txt": content = "Голосок — Транскрипция\nДата: \(item.date)\nДлительность: \(item.duration)\n\n\(prettyText)"
@@ -1611,7 +1591,7 @@ class AudioCapture: NSObject, ObservableObject {
         isLoadingHistory = true
         defer { isLoadingHistory = false }
         self.history = items.map { item in
-            if !item.text.contains("\n\n") && item.text.count > 120 {
+            if UserDefaults.standard.bool(forKey: TextFormatter.paragraphsKey), !item.text.contains("\n\n") && item.text.count > 120 {
                 needsSave = true
                 let pretty = TextFormatter.formatIntoParagraphs(item.text)
                 return TranscriptionItem(id: item.id, date: item.date, text: pretty, duration: item.duration, speedup: item.speedup, isUnread: item.isUnread)

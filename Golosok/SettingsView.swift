@@ -68,6 +68,7 @@ struct SettingsView: View {
     @ObservedObject var theme = ThemeSettings.shared
     @ObservedObject var models = ModelStore.shared
     @ObservedObject var live = LiveTranscriptSettings.shared
+    @AppStorage(TextFormatter.paragraphsKey) private var automaticParagraphs = false
     @Bindable var hotKey = HotKeySettings.shared
     @State private var showingClearHistoryAlert = false
     @State private var showingAboutSheet = false
@@ -242,6 +243,17 @@ struct SettingsView: View {
 
             Divider().background(Color.uiHairline)
 
+            HStack {
+                Text("Автоматические абзацы")
+                    .font(UIStyleFont.body(size: 13, weight: .medium))
+                    .foregroundColor(.uiInk)
+                Spacer()
+                Toggle("Автоматические абзацы", isOn: $automaticParagraphs)
+                    .labelsHidden()
+                    .toggleStyle(SwitchToggleStyle(tint: Color(hex: "#10B981")))
+            }
+            Divider().background(Color.uiHairline)
+
             // 2. Авто-вставка
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -340,7 +352,37 @@ struct SettingsView: View {
                 UIOutlineButton(title: hotKey.isCapturing ? LocalizedStringKey("Отмена") : LocalizedStringKey("Изменить")) {
                     if hotKey.isCapturing { hotKey.endCapture() } else { hotKey.beginCapture() }
                 }
+                .disabled(hotKey.capturingCancel)
             }
+            Divider().background(Color.uiHairline)
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Отмена записи")
+                        .font(UIStyleFont.body(size: 13, weight: .medium))
+                        .foregroundColor(.uiInk)
+                    if hotKey.cancelTaken {
+                        Text(LocalizedStringKey("HotKey.Taken"))
+                            .font(UIStyleFont.body(size: 11, weight: .regular))
+                            .foregroundColor(.uiWarn)
+                    }
+                }
+                Spacer()
+                if hotKey.capturingCancel {
+                    UIBadge(text: "…")
+                } else if let key = hotKey.cancelShortcut {
+                    UIBadge(text: NativeHotKeyManager.shared.displayName(key.code, key.mods))
+                    Button { hotKey.cancelShortcut = nil } label: { Image(systemName: "xmark.circle") }
+                        .buttonStyle(.plain).help("Удалить сочетание")
+                } else {
+                    UIBadge(text: String(localized: "Не назначено"))
+                }
+                UIOutlineButton(title: hotKey.capturingCancel ? LocalizedStringKey("Отмена") : LocalizedStringKey("Изменить")) {
+                    if hotKey.capturingCancel { hotKey.endCapture() } else { hotKey.beginCapture(cancel: true) }
+                }
+                .disabled(hotKey.isCapturing)
+            }
+            .disabled(AudioCapture.shared.recordingState.phase != .idle)
+            .onDisappear { hotKey.endCapture() }
 
             Divider().background(Color.uiHairline)
 
