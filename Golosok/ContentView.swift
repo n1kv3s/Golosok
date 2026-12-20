@@ -582,12 +582,14 @@ struct ContentView: View {
         .onChange(of: transcriptSearchText) {
             recomputeSearchMatches()
         }
-        .background(
-            Button("CloseSearch") { if isSearchBarVisible { closeSearchBar() } }
-                .keyboardShortcut(.escape)
-                .opacity(0)
-                .frame(width: 0, height: 0)
-        )
+        .background {
+            if isSearchBarVisible {
+                Button("CloseSearch") { closeSearchBar() }
+                    .keyboardShortcut(.escape)
+                    .opacity(0)
+                    .frame(width: 0, height: 0)
+            }
+        }
         .onDrop(of: [UTType.fileURL], isTargeted: $isFileDropTargeted) { providers in
             handleDroppedProviders(providers)
         }

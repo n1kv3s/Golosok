@@ -407,3 +407,33 @@ struct AISelectionStatefulTests {
         #expect(store.history.first(where: { $0.id == id })?.text == initial)
     }
 }
+
+struct PersonalDictationTests {
+    @Test func continuousDictation() {
+        let input = "  Привет,  мир!\r\n\n«Да?»\t— Конечно.\u{2028}Ещё…  "
+        #expect(TextFormatter.dictation(input, automatic: false) == "Привет, мир! «Да?» — Конечно. Ещё…")
+        #expect(TextFormatter.dictation(" \n\t", automatic: false).isEmpty)
+    }
+
+    @Test func longDictation() {
+        let text = Array(repeating: "Один. Два! Три? Четыре.", count: 100).joined(separator: " ")
+        #expect(TextFormatter.dictation(text, automatic: false) == text)
+        #expect(TextFormatter.dictation(text, automatic: true) == TextFormatter.formatIntoParagraphs(text))
+        #expect(TextFormatter.dictation(text, automatic: true).contains("\n\n"))
+    }
+
+    @Test func shortcutPersistence() throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(CancelShortcut.load(defaults) == nil)
+        #expect(!defaults.bool(forKey: TextFormatter.paragraphsKey))
+        for code: UInt32 in [53, 100, 0] {
+            let key = CancelShortcut(code: code, mods: 0)
+            defaults.set(try JSONEncoder().encode(key), forKey: CancelShortcut.key)
+            #expect(CancelShortcut.load(defaults) == key)
+        }
+        defaults.removeObject(forKey: CancelShortcut.key)
+        #expect(CancelShortcut.load(defaults) == nil)
+    }
+}
